@@ -1,5 +1,4 @@
 from datetime import datetime, time, timedelta
-from pathlib import Path
 
 import pyodbc
 
@@ -38,20 +37,6 @@ def obtener_conexion_destino():
     return connection
 
 
-def crear_tablas_si_no_existen():
-    ruta_query = Path(__file__).resolve().parent / "crear_tablas.sql"
-    if not ruta_query.exists():
-        raise FileNotFoundError(f"No existe el archivo: {ruta_query}")
-
-    with open(ruta_query, "r", encoding="utf-8") as archivo:
-        query = archivo.read()
-
-    with obtener_conexion_destino() as conn:
-        cursor = conn.cursor()
-        cursor.execute(query)
-        conn.commit()
-
-
 def existe_carga_para_fecha(fecha):
     fecha_hasta = fecha + timedelta(days=1)
     inicio = datetime.combine(fecha, time.min)
@@ -60,12 +45,6 @@ def existe_carga_para_fecha(fecha):
     query = """
         SELECT CASE
             WHEN EXISTS
-            (
-                SELECT 1
-                FROM dbo.PedidosDeCompraAbiertosCarga
-                WHERE FechaProceso = ?
-            )
-            OR EXISTS
             (
                 SELECT 1
                 FROM dbo.PedidosDeCompraAbiertos
@@ -79,5 +58,5 @@ def existe_carga_para_fecha(fecha):
 
     with obtener_conexion_destino() as conn:
         cursor = conn.cursor()
-        cursor.execute(query, fecha, inicio, fin)
+        cursor.execute(query, inicio, fin)
         return bool(cursor.fetchone()[0])

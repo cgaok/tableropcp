@@ -1,11 +1,8 @@
 import time
-from datetime import date, datetime, time as hora, timedelta
+from datetime import datetime, time as hora, timedelta
 
 from cargador_pedidos import cargar_pedidos
-from db_destino import (
-    crear_tablas_si_no_existen,
-    existe_carga_para_fecha,
-)
+from db_destino import existe_carga_para_fecha
 
 
 HORA_CARGA = hora(6, 0)
@@ -13,7 +10,14 @@ INTERVALO_REINTENTO_SEGUNDOS = 5 * 60
 
 
 def actualizar_si_no_cargado_hoy():
-    hoy = date.today()
+    ahora = datetime.now()
+    if ahora.time() < HORA_CARGA:
+        print(
+            "Todavía no son las 06:00; se esperará al horario de carga."
+        )
+        return
+
+    hoy = ahora.date()
     if existe_carga_para_fecha(hoy):
         print(f"Ya existe una carga de pedidos para {hoy}.")
         return
@@ -34,13 +38,9 @@ def main():
         "Iniciando actualización diaria de pedidos abiertos "
         "a las 06:00..."
     )
-    tablas_creadas = False
 
     while True:
         try:
-            if not tablas_creadas:
-                crear_tablas_si_no_existen()
-                tablas_creadas = True
             actualizar_si_no_cargado_hoy()
         except Exception as error:
             print(f"Error durante la carga de pedidos: {error}")

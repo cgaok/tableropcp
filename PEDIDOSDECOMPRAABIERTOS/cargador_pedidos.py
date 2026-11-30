@@ -1,5 +1,3 @@
-from datetime import datetime
-
 import pandas as pd
 
 from consulta_db import ejecutar_consulta
@@ -67,7 +65,6 @@ def cargar_pedidos():
             f"{columnas_faltantes}"
         )
 
-    fecha_carga = datetime.now().replace(microsecond=0)
     datos = []
     for _, row in df.iterrows():
         registro = []
@@ -78,7 +75,6 @@ def cargar_pedidos():
             else:
                 valor = _normalizar_valor(valor)
             registro.append(valor)
-        registro.append(fecha_carga)
         datos.append(tuple(registro))
 
     sql_insert = """
@@ -87,9 +83,9 @@ def cargar_pedidos():
             [NumeroPedido], [Status], [FechaPedido], [CodigoCliente],
             [RazonSocial], [CodigoItem], [Descripcion], [Cantidad],
             [CantidadAtendida], [Unidad], [FechaEntrega], [Cerrado],
-            [Moneda], [PrecioUnitario], [FechaCarga]
+            [Moneda], [PrecioUnitario]
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """
 
     conn = obtener_conexion_destino()
@@ -101,16 +97,6 @@ def cargar_pedidos():
             cursor.fast_executemany = True
             cursor.executemany(sql_insert, datos)
 
-        cursor.execute(
-            """
-                INSERT INTO dbo.PedidosDeCompraAbiertosCarga
-                    (FechaProceso, FechaCarga, CantidadRegistros)
-                VALUES (?, ?, ?)
-            """,
-            fecha_carga.date(),
-            fecha_carga,
-            len(datos),
-        )
         conn.commit()
     except Exception:
         conn.rollback()
