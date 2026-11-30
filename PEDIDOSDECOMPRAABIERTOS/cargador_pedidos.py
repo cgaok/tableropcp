@@ -1,3 +1,5 @@
+from datetime import date
+
 import pandas as pd
 
 from consulta_db import ejecutar_consulta
@@ -29,6 +31,13 @@ def _normalizar_valor(valor):
         return valor.to_pydatetime()
     if hasattr(valor, "item"):
         return valor.item()
+    return valor
+
+
+def _normalizar_fecha(valor):
+    valor = _normalizar_valor(valor)
+    if isinstance(valor, date) and valor.year < 1753:
+        return None
     return valor
 
 
@@ -72,6 +81,8 @@ def cargar_pedidos():
             valor = row[origen]
             if destino == "Cerrado":
                 valor = _convertir_cerrado(valor)
+            elif destino in ("FechaPedido", "FechaEntrega"):
+                valor = _normalizar_fecha(valor)
             else:
                 valor = _normalizar_valor(valor)
             registro.append(valor)
