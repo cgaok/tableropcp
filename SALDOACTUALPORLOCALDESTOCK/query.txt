@@ -1,0 +1,46 @@
+SELECT
+    I.CodItem AS CodItem,
+    I.Descricao AS DescripcionItem,
+    I.CodGrupo AS CodGrupo,
+    I.UnidadeEst AS Unidad,
+
+    LE.ObjId AS IdDeposito,
+    LE.Descricao AS Deposito,
+    LE.CodigoExterno AS CodExtDeposito,
+
+    ST.Localizacao AS LocalArrime,
+    ST.Lote AS Lote,
+    ST.IdPallet AS IdPallet,
+    ST.QtdSaldo AS Cantidad
+
+FROM ItensEstoque I
+
+LEFT JOIN ESTSaldosEstoque ST
+    ON ST.CodItem = I.CodItem
+
+LEFT JOIN EstLocaisEstoque LE
+    ON LE.ObjId = ST.Objid_LocalEstoque
+
+WHERE
+    (
+        I.CodGrupo NOT LIKE 'PT %'
+        AND (I.CodGrupo IS NULL OR I.CodGrupo <> 'TINTAS')
+    )
+    AND
+    (
+        LE.Descricao IS NOT NULL
+        AND LE.Descricao NOT IN (
+            'CALIDAD',
+            'ARRIME',
+            'Transito',
+            'TRANSITO_INVENTARIO_1',
+            'SIN EXISTENCIA 2025-2026',
+            'TINTAS_P2',
+            'SIN EXISTENCIA 2023-2024',
+            'SIN EXISTENCIA'
+        )
+    )
+    AND (LE.ObjId IS NULL OR LE.ObjId NOT IN (816, 607, 392, 606, 422, 272, 452))
+
+ORDER BY
+    LE.Descricao;
