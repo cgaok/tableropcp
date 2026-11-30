@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 import pandas as pd
 
@@ -36,6 +36,8 @@ def _normalizar_valor(valor):
 
 def _normalizar_fecha(valor):
     valor = _normalizar_valor(valor)
+    if isinstance(valor, datetime):
+        valor = valor.date()
     if isinstance(valor, date) and valor.year < 1753:
         return None
     return valor
