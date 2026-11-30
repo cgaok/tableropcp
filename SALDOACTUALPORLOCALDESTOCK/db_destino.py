@@ -63,3 +63,21 @@ def existe_carga_para_fecha(fecha):
         cursor = conn.cursor()
         cursor.execute(query, inicio, fin)
         return bool(cursor.fetchone()[0])
+
+
+def eliminar_cargas_mayores_a_30_dias():
+    query = f"""
+        DELETE FROM {TABLA_DESTINO}
+        WHERE FechaCarga < DATEADD(DAY, -15, SYSDATETIME())
+    """
+
+    with obtener_conexion_destino() as conn:
+        cursor = conn.cursor()
+        cursor.execute(query)
+        eliminados = cursor.rowcount
+        conn.commit()
+
+    print(
+        f"Eliminados {eliminados} registros con más de 30 días "
+        "de antigüedad."
+    )

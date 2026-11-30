@@ -61,7 +61,6 @@ def cargar_saldo():
     conn = obtener_conexion_destino()
     try:
         cursor = conn.cursor()
-        cursor.execute("DELETE FROM dbo.SaldoActualPorLocalDeStock")
 
         if datos:
             cursor.fast_executemany = True

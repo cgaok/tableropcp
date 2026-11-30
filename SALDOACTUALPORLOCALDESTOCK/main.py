@@ -2,7 +2,10 @@ import time
 from datetime import datetime, time as hora, timedelta
 
 from cargador_saldo import cargar_saldo
-from db_destino import existe_carga_para_fecha
+from db_destino import (
+    eliminar_cargas_mayores_a_30_dias,
+    existe_carga_para_fecha,
+)
 
 
 HORA_CARGA = hora(6, 0)
@@ -16,6 +19,8 @@ def actualizar_si_no_cargado_hoy():
             "Todavía no son las 06:00; se esperará al horario de carga."
         )
         return
+
+    eliminar_cargas_mayores_a_30_dias()
 
     hoy = ahora.date()
     if existe_carga_para_fecha(hoy):
