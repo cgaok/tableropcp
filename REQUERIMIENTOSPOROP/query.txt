@@ -1,0 +1,141 @@
+WITH Solicitudes AS (
+    SELECT
+        OP.NumOrdem AS OP,
+        OP.DtEntrega AS FECHA_ENTREGA_OP,
+        ReqI.Ord_CodAtivUso AS COD_ACTIVIDAD,
+        StkI.Descricao AS MATERIAL,
+        ReqI.CodItem AS CODIGO_ITEM,
+        ReqI.Unidade AS UNIDAD_SOLICITADA,
+        SUM(ISNULL(ReqI.Quantidade, 0)) AS CANTIDAD_SOLICITADA
+    FROM dbo.OrdensProducao OP
+
+    INNER JOIN dbo.EstRequisicao Req
+        ON Req.NumDocOrigem = OP.NumOrdem
+
+    INNER JOIN dbo.EstItensRequisicao ReqI
+        ON Req.NumReq = ReqI.NumReq
+
+    INNER JOIN dbo.ItensEstoque StkI
+        ON StkI.CodItem = ReqI.CodItem
+
+    --WHERE--ReqI.Ord_CodConta = 'SOPORTES'
+
+    GROUP BY
+        OP.NumOrdem,
+        OP.DtEntrega,
+        ReqI.Ord_CodAtivUso,
+        StkI.Descricao,
+        ReqI.CodItem,
+        ReqI.Unidade
+),
+
+Atendido AS (
+    SELECT
+        EstStk.DocumentoOrigem2 AS OP,
+        EstStk.CodItem AS CODIGO_ITEM,
+        SUM(ISNULL(EstStk.Quantidade, 0)) AS CANTIDAD_ATENDIDA
+    FROM dbo.EstLancamentosEstoque EstStk
+
+    WHERE
+        EstStk.TipoDocumento = 3
+        AND EstStk.Transacao = 'V_C_OP'
+
+    GROUP BY
+        EstStk.DocumentoOrigem2,
+        EstStk.CodItem
+),
+
+Maquinas AS (
+    SELECT *
+    FROM (
+        SELECT DISTINCT
+            WS.Code AS OP,
+            Act.ExtRef AS COD_ACTIVIDAD,
+            Res.ExtRef AS MAQUINA,
+            Proce.IdProcess AS ID_ACTIVIDAD,
+            DATEADD(
+                mi,
+                Split.LastPlanStartTime,
+                '2000-01-01'
+            ) AS FECHA_INICIO,
+            MAX(
+                CASE
+                    WHEN Res.ExtRef IS NOT NULL THEN 1
+                    ELSE 0
+                END
+            ) OVER (
+                PARTITION BY
+                    WS.Code,
+                    Act.ExtRef
+            ) AS TIENE_MAQUINA
+
+        FROM plnTMWS WS
+
+        LEFT JOIN plnTMWO WO
+            ON WO.IdWS = WS.IdWS
+
+        LEFT JOIN plnTMProcess Proce
+            ON Proce.IdWO = WO.IdWO
+
+        LEFT JOIN plnTMProcessAtv ProcAtv
+            ON ProcAtv.IdProcess = Proce.IdProcess
+
+        LEFT JOIN plnTCActivity Act
+            ON Act.IdActivity = ProcAtv.IdActivity
+
+        LEFT JOIN plnTMProcessSplit Split
+            ON Split.IdProcess = Proce.IdProcess
+
+        LEFT JOIN plnTMBlockSplit BlockSplit
+            ON BlockSplit.IdProcessSplit = Split.IdProcessSplit
+
+        LEFT JOIN plnTMBlock Block
+            ON Block.IdBlock = BlockSplit.IdBlock
+
+        LEFT JOIN plnTCRes Res
+            ON Res.IdRes = Block.IdRes
+    ) X
+
+    WHERE NOT (
+        TIENE_MAQUINA = 1
+        AND MAQUINA IS NULL
+    )
+)
+
+SELECT
+    MQ.MAQUINA AS Maquina,
+    MQ.ID_ACTIVIDAD AS IdActividad,
+    MQ.FECHA_INICIO AS FechaInicio,
+    S.FECHA_ENTREGA_OP AS FechaEntregaOp,
+    MQ.COD_ACTIVIDAD AS CodActividad,
+    MQ.OP AS Op,
+    S.MATERIAL AS Material,
+    S.CODIGO_ITEM AS CodItem,
+    S.UNIDAD_SOLICITADA AS UnidadSolicitada,
+    S.CANTIDAD_SOLICITADA AS CantidadSolicitada,
+    ISNULL(
+        A.CANTIDAD_ATENDIDA,
+        0
+    ) AS CantidadAtendida,
+    (
+        S.CANTIDAD_SOLICITADA
+        - ISNULL(A.CANTIDAD_ATENDIDA, 0)
+    ) AS CantidadTotal
+
+FROM Solicitudes S
+
+INNER JOIN Maquinas MQ
+    ON MQ.OP = S.OP
+    AND MQ.COD_ACTIVIDAD = S.COD_ACTIVIDAD
+
+LEFT JOIN Atendido A
+    ON A.OP = S.OP
+    AND A.CODIGO_ITEM = S.CODIGO_ITEM
+
+WHERE
+    TRY_CAST(MQ.OP AS INT) > 89000
+
+ORDER BY
+    MQ.MAQUINA,
+    S.CODIGO_ITEM,
+    MQ.FECHA_INICIO;
