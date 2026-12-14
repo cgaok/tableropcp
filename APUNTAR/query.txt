@@ -8,6 +8,7 @@ SELECT
     A.Turno               AS Turno,
     A.NomeOperador        AS Operador,
     A.NumOrdem            AS NumeroOrden,
+    OM.CantidadPlanificada AS CantidadPlanificada,
     C.Descricao           AS DescripcionOrdenProduccion,
     A.QtdProduzida        AS CantidadProducida,
     A.DesperdicioAcerto   AS DesperdicioAcerto,
@@ -23,6 +24,15 @@ FROM view_sis_apontamentos_producao A
 LEFT JOIN CTREntradasMaquina C
        ON A.NumOrdem = C.NumOrdem
       AND A.CodRecurso = C.Maquina
+LEFT JOIN (
+    SELECT
+        NumOrdem,
+        SUM(Quantidade) AS CantidadPlanificada
+    FROM dbo.OrdMateriais
+    WHERE NumOrdem > '89000'
+    GROUP BY NumOrdem
+) OM
+       ON A.NumOrdem = OM.NumOrdem
 WHERE A.DtProducao >= '{fecha_desde}'
   AND A.DtProducao <  '{fecha_hasta}'
 ORDER BY A.HoraInicio;

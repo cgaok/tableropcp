@@ -30,7 +30,8 @@ def cargar_desde_metrics(fecha):
     columnas = [
         "FechaProduccion", "HoraInicio", "HoraFin", "CantidadHoras",
         "CodigoApontamiento", "DescripcionApontamiento", "Turno",
-        "Operador", "NumeroOrden", "DescripcionOrdenProduccion",
+        "Operador", "NumeroOrden", "CantidadPlanificada",
+        "DescripcionOrdenProduccion",
         "CantidadProducida", "DesperdicioAcerto", "DesperdicioVirando",
         "Actividad", "Elemento", "Proceso", "CodigoRecurso",
         "PesoMedioGramos", "Observaciones", "ProduccionMedia",
@@ -56,12 +57,13 @@ def cargar_desde_metrics(fecha):
         (
             [FechaProduccion], [HoraInicio], [HoraFin], [CantidadHoras],
             [CodigoApontamiento], [DescripcionApontamiento], [Turno],
-            [Operador], [NumeroOrden], [DescripcionOrdenProduccion],
+            [Operador], [NumeroOrden], [CantidadPlanificada],
+            [DescripcionOrdenProduccion],
             [CantidadProducida], [DesperdicioAcerto], [DesperdicioVirando],
             [Actividad], [Elemento], [Proceso], [CodigoRecurso],
             [PesoMedioGramos], [Observaciones], [ProduccionMedia]
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """
 
     with obtener_conexion_destino() as conn:
