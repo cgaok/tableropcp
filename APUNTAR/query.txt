@@ -1,38 +1,39 @@
 SELECT
-  CAST(A.DtProducao AS date) AS FechaProduccion,
-    A.HoraInicio          AS HoraInicio,
-    A.HoraFim             AS HoraFin,
-    A.QtdHorasReal        AS CantidadHoras,
-    A.CodApont            AS CodigoApontamiento,
-    A.DescricaoApont      AS DescripcionApontamiento,
-    A.Turno               AS Turno,
-    A.NomeOperador        AS Operador,
-    A.NumOrdem            AS NumeroOrden,
-    OM.CantidadPlanificada AS CantidadPlanificada,
-    C.Descricao           AS DescripcionOrdenProduccion,
-    A.QtdProduzida        AS CantidadProducida,
-    A.DesperdicioAcerto   AS DesperdicioAcerto,
-    A.DesperdicioVirando  AS DesperdicioVirando,
-    C.Atividade           AS Actividad,
-    C.Elemento            AS Elemento,
-    A.Processo            AS Proceso,
-    A.CodRecurso          AS CodigoRecurso,
-    C.PesoMedioDoElemento AS PesoMedioGramos,
-    A.ObsApontamento      AS Observaciones,
-    C.VM                  AS ProduccionMedia
+ CAST(A.DtProducao AS date) AS FechaProduccion,
+ A.HoraInicio AS HoraInicio,
+ A.HoraFim AS HoraFin,
+ A.QtdHorasReal AS CantidadHoras,
+ A.CodApont AS CodigoApontamiento,
+ A.DescricaoApont AS DescripcionApontamiento,
+ A.Turno AS Turno,
+ A.NomeOperador AS Operador,
+ A.NumOrdem AS NumeroOrden,
+ OM.CantidadPlanificada AS CantidadPlanificada,
+ C.Descricao AS DescripcionOrdenProduccion,
+ A.QtdProduzida AS CantidadProducida,
+ A.DesperdicioAcerto AS DesperdicioAcerto,
+ A.DesperdicioVirando AS DesperdicioVirando,
+ C.Atividade AS Actividad,
+ C.Elemento AS Elemento,
+ A.Processo AS Proceso,
+ A.CodRecurso AS CodigoRecurso,
+ C.PesoMedioDoElemento AS PesoMedioGramos,
+ A.ObsApontamento AS Observaciones,
+ C.VM AS ProduccionMedia
 FROM view_sis_apontamentos_producao A
 LEFT JOIN CTREntradasMaquina C
-       ON A.NumOrdem = C.NumOrdem
-      AND A.CodRecurso = C.Maquina
+ ON A.NumOrdem = C.NumOrdem
+ AND A.CodRecurso = C.Maquina
 LEFT JOIN (
-    SELECT
-        NumOrdem,
-        SUM(Quantidade) AS CantidadPlanificada
-    FROM dbo.OrdMateriais
-    WHERE NumOrdem > '89000'
-    GROUP BY NumOrdem
+ SELECT
+ NumOrdem,
+ IdAtiv,
+ QtdPlanejada AS CantidadPlanificada
+ FROM dbo.OrdAtividades
+ WHERE NumOrdem > '89000'
 ) OM
-       ON A.NumOrdem = OM.NumOrdem
+ ON A.NumOrdem = OM.NumOrdem
+ AND A.IdAtiv = OM.IdAtiv
 WHERE A.DtProducao >= '{fecha_desde}'
-  AND A.DtProducao <  '{fecha_hasta}'
+ AND A.DtProducao < '{fecha_hasta}'
 ORDER BY A.HoraInicio;
