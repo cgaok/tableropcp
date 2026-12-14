@@ -21,9 +21,21 @@ SELECT
  A.ObsApontamento AS Observaciones,
  C.VM AS ProduccionMedia
 FROM view_sis_apontamentos_producao A
+
 LEFT JOIN CTREntradasMaquina C
  ON A.NumOrdem = C.NumOrdem
  AND A.CodRecurso = C.Maquina
+
+LEFT JOIN plnTMWS WS
+ ON WS.ExtRef = A.NumOrdem
+
+LEFT JOIN plnTMWO WO
+ ON WO.IdWS = WS.IdWS
+
+LEFT JOIN plnTMProcess P
+ ON P.IdWO = WO.IdWO
+ AND P.IdProcess = A.IdAtiv
+
 LEFT JOIN (
  SELECT
  NumOrdem,
@@ -33,7 +45,12 @@ LEFT JOIN (
  WHERE NumOrdem > '89000'
 ) OM
  ON A.NumOrdem = OM.NumOrdem
- AND A.IdAtiv = OM.IdAtiv
+ AND ISNULL(
+     dbo.ProcessExtRefToIdAtiv(P.ExtRef),
+     A.IdAtiv
+ ) = OM.IdAtiv
+
 WHERE A.DtProducao >= '{fecha_desde}'
  AND A.DtProducao < '{fecha_hasta}'
+
 ORDER BY A.HoraInicio;
